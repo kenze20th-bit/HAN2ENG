@@ -7,8 +7,8 @@ Karabiner-Elements 없이 동작하는 가벼운 메뉴바 앱입니다 (메모�
 
 ## 설치
 
-1. [Releases](../../releases)에서 `한영전환기.dmg`를 받아 엽니다.
-   (`한영전환기.zip`을 받아 압축을 풀어도 됩니다.)
+1. [Releases](../../releases)에서 `HAN2ENG.dmg`를 받아 엽니다.
+   (`HAN2ENG.zip`을 받아 압축을 풀어도 됩니다.)
 2. `한영전환기.app`을 옆의 **응용 프로그램** 폴더로 끌어다 놓습니다.
 3. 개발자 인증서로 서명하지 않은 앱이라 처음 열 때 macOS가 막습니다. 터미널에서 다음을 실행한 뒤 여세요:
 
@@ -59,7 +59,7 @@ HAN2ENG/
 ./build.sh
 ```
 
-결과물: `build/한영전환기.app`, 배포용 `build/한영전환기.dmg`, `build/한영전환기.zip`
+결과물: `build/한영전환기.app`, 배포용 `build/HAN2ENG.dmg`, `build/HAN2ENG.zip`
 
 Xcode(또는 Command Line Tools)가 필요합니다.
 

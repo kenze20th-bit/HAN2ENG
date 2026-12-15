@@ -10,6 +10,7 @@ cd "$(dirname "$0")"
 APP_NAME="한영전환기"
 BINARY_NAME="haneng-toggle"
 BUNDLE_ID="com.han2eng.toggle"
+DIST_NAME="HAN2ENG"   # 배포 파일 이름 (GitHub은 한글 파일 이름을 받지 못함)
 BUILD_DIR="build"
 APP_BUNDLE="${BUILD_DIR}/${APP_NAME}.app"
 CONTENTS="${APP_BUNDLE}/Contents"
@@ -111,12 +112,12 @@ fi
 codesign "${SIGN_ARGS[@]}" "${APP_BUNDLE}"
 
 # 7) 배포용 zip (GitHub Releases에 올릴 파일)
-ditto -c -k --keepParent "${APP_BUNDLE}" "${BUILD_DIR}/${APP_NAME}.zip"
+ditto -c -k --keepParent "${APP_BUNDLE}" "${BUILD_DIR}/${DIST_NAME}.zip"
 
 # 8) 배포용 DMG (열면 앱과 "응용 프로그램" 바로가기가 보임 → 끌어다 놓아 설치)
 echo "💿 DMG 생성..."
 DMG_STAGE="${BUILD_DIR}/dmg_stage"
-DMG_PATH="${BUILD_DIR}/${APP_NAME}.dmg"
+DMG_PATH="${BUILD_DIR}/${DIST_NAME}.dmg"
 mkdir -p "${DMG_STAGE}"
 ditto "${APP_BUNDLE}" "${DMG_STAGE}/${APP_NAME}.app"
 ln -s /Applications "${DMG_STAGE}/응용 프로그램"
@@ -130,7 +131,7 @@ fi
 echo ""
 echo "✅ 빌드 완료: ${APP_BUNDLE}"
 echo "📦 배포용 zip: ${BUILD_DIR}/${APP_NAME}.zip"
-echo "💿 배포용 DMG: ${BUILD_DIR}/${APP_NAME}.dmg"
+echo "💿 배포용 DMG: ${BUILD_DIR}/${DIST_NAME}.dmg"
 echo ""
 echo "실행 방법:"
 echo "  open \"${APP_BUNDLE}\""
