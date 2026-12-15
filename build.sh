@@ -1,0 +1,116 @@
+#!/bin/bash
+# 한/영 전환기 .app 빌드 스크립트
+#   - 아이콘 생성 (MakeIcon.swift)
+#   - Swift 소스 컴파일
+#   - .app 번들 조립 (Info.plist, 아이콘, binary)
+#   - 서명 (기본: ad-hoc) 및 배포용 zip 생성
+set -e
+cd "$(dirname "$0")"
+
+APP_NAME="한영전환기"
+BINARY_NAME="haneng-toggle"
+BUNDLE_ID="com.han2eng.toggle"
+BUILD_DIR="build"
+APP_BUNDLE="${BUILD_DIR}/${APP_NAME}.app"
+CONTENTS="${APP_BUNDLE}/Contents"
+MACOS_DIR="${CONTENTS}/MacOS"
+RESOURCES_DIR="${CONTENTS}/Resources"
+ICON_TMP="${BUILD_DIR}/icon_tmp"
+ICONSET="${BUILD_DIR}/AppIcon.iconset"
+
+echo "🔨 빌드 시작..."
+
+# 기존 빌드 정리
+rm -rf "${BUILD_DIR}"
+mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}" "${ICON_TMP}"
+
+# 1) 아이콘 마스터 PNG 생성
+echo "🎨 아이콘 생성..."
+swiftc -O -o "${BUILD_DIR}/make_icon" Tools/MakeIcon.swift -framework AppKit
+"${BUILD_DIR}/make_icon" "${ICON_TMP}/master.png"
+
+# 2) 아이콘셋 (iconutil 요구 형식)
+echo "🖼️  아이콘셋..."
+mkdir -p "${ICONSET}"
+for s in 16 32 128 256 512; do
+  sips -z "$s" "$s" "${ICON_TMP}/master.png" --out "${ICONSET}/icon_${s}x${s}.png" > /dev/null
+  sips -z "$((s*2))" "$((s*2))" "${ICON_TMP}/master.png" --out "${ICONSET}/icon_${s}x${s}@2x.png" > /dev/null
+done
+sips -z 1024 1024 "${ICON_TMP}/master.png" --out "${ICONSET}/icon_512x512@2x.png" > /dev/null
+
+iconutil -c icns "${ICONSET}" -o "${RESOURCES_DIR}/AppIcon.icns"
+
+# 3) Swift 소스 컴파일 (모든 파일)
+echo "🔨 binary 컴파일..."
+swiftc -O \
+  -o "${MACOS_DIR}/${BINARY_NAME}" \
+  Sources/*.swift \
+  -framework AppKit \
+  -framework Carbon \
+  -framework ServiceManagement
+
+# 4) Info.plist
+cat > "${CONTENTS}/Info.plist" << PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>${APP_NAME}</string>
+    <key>CFBundleDisplayName</key>
+    <string>${APP_NAME}</string>
+    <key>CFBundleIdentifier</key>
+    <string>${BUNDLE_ID}</string>
+    <key>CFBundleExecutable</key>
+    <string>${BINARY_NAME}</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>ko</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.utilities</string>
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>© 2026 한/영 전환기</string>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+</dict>
+</plist>
+PLIST
+
+# 5) PkgInfo
+echo -n "APPL????" > "${CONTENTS}/PkgInfo"
+
+# 6) 서명
+#    기본은 ad-hoc(서명 없이 직접 배포). 개발자 인증서가 있으면:
+#      SIGN_IDENTITY="Developer ID Application: 이름 (TEAMID)" ./build.sh
+#    앱스토어용 샌드박스 빌드:  APP_STORE=1 ./build.sh
+echo "🔏 서명..."
+SIGN_ARGS=(--force --sign "${SIGN_IDENTITY:--}")
+if [ "${APP_STORE:-0}" = "1" ]; then
+  SIGN_ARGS+=(--entitlements HAN2ENG.entitlements)
+  echo "   (App Sandbox 적용)"
+fi
+codesign "${SIGN_ARGS[@]}" "${APP_BUNDLE}"
+
+# 7) 배포용 zip (GitHub Releases에 올릴 파일)
+ditto -c -k --keepParent "${APP_BUNDLE}" "${BUILD_DIR}/${APP_NAME}.zip"
+
+echo ""
+echo "✅ 빌드 완료: ${APP_BUNDLE}"
+echo "📦 배포용 zip: ${BUILD_DIR}/${APP_NAME}.zip"
+echo ""
+echo "실행 방법:"
+echo "  open \"${APP_BUNDLE}\""
+echo "  또는 Finder에서 ${APP_NAME}.app을 /Applications로 드래그"

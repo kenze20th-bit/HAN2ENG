@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.han2eng.toggle</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>__PROJECT_DIR__/build/한영전환기.app/Contents/MacOS/haneng-toggle</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <!-- 비정상 종료일 때만 재실행 (메뉴의 "종료"는 그대로 종료) -->
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>/tmp/haneng-toggle.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/haneng-toggle.err</string>
+</dict>
+</plist>

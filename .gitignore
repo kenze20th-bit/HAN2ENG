@@ -1,0 +1,11 @@
+# 빌드 결과물
+build/
+bin/
+Tools/keycode_inspector
+assets/make_icon_tools
+
+# 로컬 백업
+backup-*/
+
+# macOS
+.DS_Store
