@@ -3,7 +3,7 @@
 #   - 아이콘 생성 (MakeIcon.swift)
 #   - Swift 소스 컴파일
 #   - .app 번들 조립 (Info.plist, 아이콘, binary)
-#   - 서명 (기본: ad-hoc) 및 배포용 zip 생성
+#   - 서명 (기본: ad-hoc) 및 배포용 zip, DMG 생성
 set -e
 cd "$(dirname "$0")"
 
@@ -113,9 +113,24 @@ codesign "${SIGN_ARGS[@]}" "${APP_BUNDLE}"
 # 7) 배포용 zip (GitHub Releases에 올릴 파일)
 ditto -c -k --keepParent "${APP_BUNDLE}" "${BUILD_DIR}/${APP_NAME}.zip"
 
+# 8) 배포용 DMG (열면 앱과 "응용 프로그램" 바로가기가 보임 → 끌어다 놓아 설치)
+echo "💿 DMG 생성..."
+DMG_STAGE="${BUILD_DIR}/dmg_stage"
+DMG_PATH="${BUILD_DIR}/${APP_NAME}.dmg"
+mkdir -p "${DMG_STAGE}"
+ditto "${APP_BUNDLE}" "${DMG_STAGE}/${APP_NAME}.app"
+ln -s /Applications "${DMG_STAGE}/응용 프로그램"
+hdiutil create -quiet -volname "${APP_NAME}" -srcfolder "${DMG_STAGE}" \
+  -fs HFS+ -format UDZO -ov "${DMG_PATH}"
+rm -rf "${DMG_STAGE}"
+if [ -n "${SIGN_IDENTITY:-}" ]; then
+  codesign --force --sign "${SIGN_IDENTITY}" "${DMG_PATH}"
+fi
+
 echo ""
 echo "✅ 빌드 완료: ${APP_BUNDLE}"
 echo "📦 배포용 zip: ${BUILD_DIR}/${APP_NAME}.zip"
+echo "💿 배포용 DMG: ${BUILD_DIR}/${APP_NAME}.dmg"
 echo ""
 echo "실행 방법:"
 echo "  open \"${APP_BUNDLE}\""
