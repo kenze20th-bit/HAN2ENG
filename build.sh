@@ -130,7 +130,7 @@ fi
 
 echo ""
 echo "✅ 빌드 완료: ${APP_BUNDLE}"
-echo "📦 배포용 zip: ${BUILD_DIR}/${APP_NAME}.zip"
+echo "📦 배포용 zip: ${BUILD_DIR}/${DIST_NAME}.zip"
 echo "💿 배포용 DMG: ${BUILD_DIR}/${DIST_NAME}.dmg"
 echo ""
 echo "실행 방법:"
