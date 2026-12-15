@@ -8,6 +8,5 @@ func log(_ message: String) {
     let line = "[\(timestamp)] \(message)\n"
     if let data = line.data(using: .utf8) {
         FileHandle.standardOutput.write(data)
-        FileHandle.standardError.write(data)
     }
 }

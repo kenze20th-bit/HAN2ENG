@@ -74,8 +74,7 @@ enum InputSourceController {
         log("전환: \(currentSourceID() ?? "?") -> \(targetID)")
         let status = TISSelectInputSource(target)
         if status == noErr {
-            // 전환 후 상태 갱신
-            DispatchQueue.main.async { recordCurrentSource() }
+            // 기억은 입력 소스 변경 알림을 받을 때 갱신된다
             return true
         } else {
             log("전환 실패: \(targetID) (status: \(status))")

@@ -1,11 +1,12 @@
 import AppKit
+import Carbon
 import ServiceManagement
 
 /// 메뉴바 상태 항목 + 입력 소스 전환 로직을 관리하는 앱 delegate
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private var statusItem: NSStatusItem!
-    private var refreshTimer: Timer?
+    private var sourceObserver: NSObjectProtocol?
     private var permissionTimer: Timer?
     private let watcher = KeyEventWatcher()
     private var tapDetector = RightCommandTapDetector()
@@ -20,12 +21,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         log("=== 한/영 전환기 (Han/English Toggle) 시작 ===")
         setupStatusItem()
         startKeyWatcher()
-        startRefreshTimer()
+        observeInputSourceChanges()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         watcher.stop()
-        refreshTimer?.invalidate()
+        if let sourceObserver { DistributedNotificationCenter.default().removeObserver(sourceObserver) }
         permissionTimer?.invalidate()
     }
 
@@ -122,11 +123,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateStatusTitle()
     }
 
-    // MARK: - 새로고침 타이머 (외부에서 소스가 바뀌는 경우 감지)
+    // MARK: - 입력 소스 변경 감지 (입력 메뉴, Caps Lock 등 외부에서 바뀌는 경우 포함)
 
-    private func startRefreshTimer() {
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-            // 외부(입력 메뉴 등)에서 소스가 바뀌는 경우 감지: 상태 갱신 + 기억
+    /// 주기적으로 확인하지 않고, 입력 소스가 바뀔 때 macOS가 보내는 알림만 받는다.
+    private func observeInputSourceChanges() {
+        InputSourceController.recordCurrentSource()
+        let name = Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String)
+        sourceObserver = DistributedNotificationCenter.default().addObserver(
+            forName: name, object: nil, queue: .main
+        ) { [weak self] _ in
             InputSourceController.recordCurrentSource()
             self?.updateStatusTitle()
         }
@@ -199,9 +204,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         • 감지 방식: 키 이벤트 보기 전용 (좌/우 Command 구분)
         • 전환: 한국어 입력기 ↔ 영어 키보드
 
-        © 2026
+        © 2026 KIM YOUNGSEOP · MIT License
         """
         alert.alertStyle = .informational
+        NSApp.activate(ignoringOtherApps: true)   // 메뉴바 앱은 알림창이 다른 창 뒤에 뜰 수 있음
         alert.addButton(withTitle: "확인")
         alert.runModal()
     }
@@ -225,6 +231,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         alert.messageText = "작업 실패"
         alert.informativeText = message
         alert.alertStyle = .warning
+        NSApp.activate(ignoringOtherApps: true)
         alert.addButton(withTitle: "확인")
         alert.runModal()
     }

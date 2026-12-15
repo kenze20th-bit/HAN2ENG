@@ -10,6 +10,7 @@ cd "$(dirname "$0")"
 APP_NAME="한영전환기"
 BINARY_NAME="haneng-toggle"
 BUNDLE_ID="com.han2eng.toggle"
+MIN_MACOS="13.0"      # Info.plist의 LSMinimumSystemVersion과 같아야 함
 DIST_NAME="HAN2ENG"   # 배포 파일 이름 (GitHub은 한글 파일 이름을 받지 못함)
 BUILD_DIR="build"
 APP_BUNDLE="${BUILD_DIR}/${APP_NAME}.app"
@@ -41,14 +42,21 @@ sips -z 1024 1024 "${ICON_TMP}/master.png" --out "${ICONSET}/icon_512x512@2x.png
 
 iconutil -c icns "${ICONSET}" -o "${RESOURCES_DIR}/AppIcon.icns"
 
-# 3) Swift 소스 컴파일 (모든 파일)
-echo "🔨 binary 컴파일..."
-swiftc -O \
-  -o "${MACOS_DIR}/${BINARY_NAME}" \
-  Sources/*.swift \
-  -framework AppKit \
-  -framework Carbon \
-  -framework ServiceManagement
+# 3) Swift 소스 컴파일: Apple Silicon + Intel 유니버설, macOS ${MIN_MACOS} 이상
+#    (-target을 생략하면 빌드한 Mac의 macOS 버전 이상에서만 실행되는 앱이 된다)
+echo "🔨 binary 컴파일 (arm64 + x86_64, macOS ${MIN_MACOS}+)..."
+for ARCH in arm64 x86_64; do
+  swiftc -O \
+    -target "${ARCH}-apple-macos${MIN_MACOS}" \
+    -o "${BUILD_DIR}/${BINARY_NAME}-${ARCH}" \
+    Sources/*.swift \
+    -framework AppKit \
+    -framework Carbon \
+    -framework ServiceManagement
+done
+lipo -create -output "${MACOS_DIR}/${BINARY_NAME}" \
+  "${BUILD_DIR}/${BINARY_NAME}-arm64" "${BUILD_DIR}/${BINARY_NAME}-x86_64"
+rm -f "${BUILD_DIR}/${BINARY_NAME}-arm64" "${BUILD_DIR}/${BINARY_NAME}-x86_64"
 
 # 4) Info.plist
 cat > "${CONTENTS}/Info.plist" << PLIST
@@ -73,7 +81,7 @@ cat > "${CONTENTS}/Info.plist" << PLIST
     <key>CFBundleVersion</key>
     <string>1</string>
     <key>LSMinimumSystemVersion</key>
-    <string>13.0</string>
+    <string>${MIN_MACOS}</string>
     <key>CFBundleDevelopmentRegion</key>
     <string>ko</string>
     <key>LSApplicationCategoryType</key>
