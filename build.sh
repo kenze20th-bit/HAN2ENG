@@ -98,6 +98,12 @@ echo -n "APPL????" > "${CONTENTS}/PkgInfo"
 #    앱스토어용 샌드박스 빌드:  APP_STORE=1 ./build.sh
 echo "🔏 서명..."
 SIGN_ARGS=(--force --sign "${SIGN_IDENTITY:--}")
+if [ -z "${SIGN_IDENTITY:-}" ]; then
+  # ad-hoc 서명은 기본적으로 빌드마다 바뀌는 해시값(cdhash)으로 앱을 식별한다.
+  # 그러면 다시 빌드할 때마다 macOS가 다른 앱으로 보고 "입력 모니터링" 권한이 풀린다.
+  # 번들 ID로 식별하게 해서 한 번 허용한 권한이 빌드 후에도 유지되게 한다.
+  SIGN_ARGS+=(-r="designated => identifier \"${BUNDLE_ID}\"")
+fi
 if [ "${APP_STORE:-0}" = "1" ]; then
   SIGN_ARGS+=(--entitlements HAN2ENG.entitlements)
   echo "   (App Sandbox 적용)"
